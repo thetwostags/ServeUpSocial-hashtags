@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ServeUpSocial Hashtag Generator</title>
+  <!-- Tailwind CDN (no build needed) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React + ReactDOM UMD -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel (so we can write JSX inline without a build) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-zinc-900 via-zinc-900 to-black text-zinc-100">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    const slug = (s="") => s.toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9\s-]/g,"").trim().replace(/\s+/g,"");
+    const sample = (arr, n) => {
+      const copy=[...arr], out=[];
+      while(out.length<n && copy.length){ out.push(copy.splice(Math.floor(Math.random()*copy.length),1)[0]); }
+      return out;
+    };
+
+    function generateHashtags({ cuisine, city, neighborhood, goal }) {
+      const baseCity = slug(city);
+      const baseHood = slug(neighborhood||"");
+      const baseCuisine = slug(cuisine||"food");
+
+      const geo = [
+        `#${baseCity}`, `#${baseCity}eats`, `#${baseCity}food`,
+        baseHood ? `#${baseHood}` : null, baseHood ? `#${baseHood}eats` : null,
+        `#local${baseCity}`, `#supportlocal${baseCity}`, `#${baseCity}restaurants`,
+      ].filter(Boolean);
+
+      const cuisines = [
+        `#${baseCuisine}`, `#${baseCuisine}lover`, `#${baseCuisine}time`,
+        `#${baseCuisine}gram`, `#chefmade`, `#fromscratch`, `#foodstagram`, `#forkyeah`, `#nomnom`,
+      ];
+
+      const goals = {
+        Awareness: [`#newintown`,`#discover${baseCity}`,`#firsttimers`,`#hiddenGem`,`#eatlocal`,`#familyowned`],
+        "Foot Traffic": [`#lunchtime`,`#dinnerplans`,`#datenight${baseCity}`,`#weekendvibes`,`#sundaybrunch`,`#happyhour${baseCity}`],
+        Delivery: [`#takeout${baseCity}`,`#delivery${baseCity}`,`#orderonline`,`#doorstepdining`,`#toGo`,`#curbside`],
+      };
+
+      const universal = [`#foodie`,`#foodiesofinstagram`,`#instafood`,`#tasty`,`#yummy`,`#eatlocal`,`#smallbusiness`];
+      const seasonal = [`#seasonalspecial`,`#chefsspecial`,`#limitedtime`,`#freshdaily`,`#farmtotable`,`#madeinhouse`];
+
+      const bucket = [...geo, ...cuisines, ...(goals[goal]||goals["Awareness"]), ...universal, ...seasonal];
+      const unique = Array.from(new Set(bucket));
+
+      const pads = [
+        `#${baseCity}chef`, `#${baseCity}${baseCuisine}`, `#bestof${baseCity}`, `#${baseCuisine}spot`,
+        `#foodphotography`, `#foodpics`, `#eatdrink${baseCity}`, `#supportsmallbusiness`,
+      ];
+      const needed = Math.max(0, 30 - unique.length);
+      return [...unique, ...sample(pads, needed)].slice(0,30).filter(Boolean);
+    }
+
+    function App(){
+      const [cuisine, setCuisine] = useState("Thai");
+      const [city, setCity] = useState("Whitestown");
+      const [neighborhood, setNeighborhood] = useState("");
+      const [goal, setGoal] = useState("Awareness");
+      const [hashtags, setHashtags] = useState([]);
+
+      const csvURL = useMemo(()=>{
+        if(!hashtags.length) return "";
+        const content = ["hashtag", ...hashtags].join("\n");
+        return URL.createObjectURL(new Blob([content], { type:"text/csv" }));
+      }, [hashtags]);
+
+      const handleGenerate = ()=> setHashtags(generateHashtags({ cuisine, city, neighborhood, goal }));
+      const handleCopy = async() => {
+        try { await navigator.clipboard.writeText(hashtags.join(" ")); alert("Copied 30 hashtags to clipboard!"); }
+        catch { alert("Copy failed. Select and copy manually."); }
+      };
+
+      return (
+        <div>
+          <header className="max-w-6xl mx-auto px-6 pt-10 pb-6">
+            <div className="flex items-center justify-between">
+              <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
+                <span className="text-teal-400">ServeUpSocial Hashtag Generator</span>
+              </h1>
+              <a href="#pricing" className="rounded-2xl px-4 py-2 bg-teal-400 text-black font-semibold hover:opacity-90 transition">Get Access</a>
+            </div>
+            <p className="mt-3 max-w-2xl text-zinc-300">
+              Generate <span className="font-semibold">30 geo-targeted, cuisine-smart hashtags</span> for any restaurant in seconds.
+            </p>
+          </header>
+
+          <main className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-8 items-start">
+            <section className="bg-zinc-800/40 rounded-3xl p-6 border border-zinc-700 shadow-xl">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="h-9 w-9 rounded-2xl bg-teal-400" />
+                <h2 className="text-xl font-semibold">Live Demo</h2>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                <label className="block">
+                  <span className="text-sm text-zinc-300">Cuisine</span>
+                  <input value={cuisine} onChange={e=>setCuisine(e.target.value)} placeholder="e.g., Thai, Pizza, BBQ"
+                         className="mt-1 w-full rounded-xl bg-zinc-900 border border-zinc-700 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-zinc-500"/>
+                </label>
+                <label className="block">
+                  <span className="text-sm text-zinc-300">City</span>
+                  <input value={city} onChange={e=>setCity(e.target.value)} placeholder="e.g., Indianapolis"
+                         className="mt-1 w-full rounded-xl bg-zinc-900 border border-zinc-700 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-zinc-500"/>
+                </label>
+                <label className="block">
+                  <span className="text-sm text-zinc-300">Neighborhood (optional)</span>
+                  <input value={neighborhood} onChange={e=>setNeighborhood(e.target.value)} placeholder="e.g., Zionsville Village"
+                         className="mt-1 w-full rounded-xl bg-zinc-900 border border-zinc-700 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-zinc-500"/>
+                </label>
+                <label className="block">
+                  <span className="text-sm text-zinc-300">Goal</span>
+                  <select value={goal} onChange={e=>setGoal(e.target.value)}
+                          className="mt-1 w-full rounded-xl bg-zinc-900 border border-zinc-700 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-zinc-500">
+                    <option>Awareness</option>
+                    <option>Foot Traffic</option>
+                    <option>Delivery</option>
+                  </select>
+                </label>
+              </div>
+
+              <div className="mt-5 flex flex-wrap gap-3">
+                <button onClick={handleGenerate} className="rounded-2xl px-4 py-2 bg-teal-400 text-black font-semibold hover:opacity-90 transition">Generate 30 Hashtags</button>
+                <button onClick={handleCopy} disabled={!hashtags.length} className="rounded-2xl px-4 py-2 bg-zinc-700 text-white font-semibold disabled:opacity-40">Copy All</button>
+                {hashtags.length>0 && (
+                  <a download={`hashtags_${slug(cuisine)}_${slug(city)}.csv`} href={csvURL}
+                     className="rounded-2xl px-4 py-2 bg-zinc-700 text-white font-semibold">Export CSV</a>
+                )}
+              </div>
+
+              <div className="mt-5 border border-zinc-700 rounded-2xl p-4 bg-zinc-900/60">
+                {hashtags.length===0
+                  ? <p className="text-sm text-zinc-400">Your hashtags will appear here. Try: <span className="italic">Thai • Whitestown • Awareness</span></p>
+                  : <div className="flex flex-wrap gap-2">{hashtags.map((h,i)=><span key={i} className="text-sm px-2 py-1 rounded-xl bg-zinc-800 border border-zinc-700">{h}</span>)}</div>}
+              </div>
+
+              <p className="mt-3 text-xs text-zinc-400">Demo mode: locally generated hashtags (no API).</p>
+            </section>
+
+            <section className="space-y-5">
+              <div className="bg-zinc-800/40 rounded-3xl p-6 border border-zinc-700">
+                <h3 className="text-lg font-semibold mb-2">Flippa-Ready Features</h3>
+                <ul className="space-y-2 text-zinc-300 list-disc pl-5">
+                  <li>No build required (CDN React + Tailwind)</li>
+                  <li>CSV export for Buffer uploads</li>
+                  <li>Easy upgrade path (Firebase + AI)</li>
+                </ul>
+              </div>
+
+              <div id="pricing" className="bg-zinc-800/40 rounded-3xl p-6 border border-zinc-700">
+                <h3 className="text-lg font-semibold mb-2">Pricing (example)</h3>
+                <div className="grid sm:grid-cols-3 gap-3">
+                  {[
+                    {name:"Starter", price:"$9/mo", features:["Unlimited generations","Copy + CSV export","Email support"]},
+                    {name:"Pro", price:"$19/mo", features:["AI-refined tags","Event/holiday inject","Save presets"]},
+                    {name:"Agency", price:"$69/yr", features:["5 team seats","Client folders","Bulk CSV builder"]},
+                  ].map(t=>(
+                    <div key={t.name} className="rounded-2xl border border-zinc-700 p-4">
+                      <div className="text-sm text-zinc-400">{t.name}</div>
+                      <div className="text-2xl font-bold mt-1">{t.price}</div>
+                      <ul className="mt-3 space-y-1 text-sm text-zinc-300 list-disc pl-5">
+                        {t.features.map(f=><li key={f}>{f}</li>)}
+                      </ul>
+                      <button className="mt-4 w-full rounded-xl py-2 bg-teal-400 text-black font-semibold">Start Free</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </main>
+
+          <footer className="max-w-6xl mx-auto px-6 py-10 text-sm text-zinc-400">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>© {new Date().getFullYear()} ServeUpSocial • Demo app for evaluation</div>
+              <div className="flex gap-4">
+                <a href="#" className="hover:text-zinc-200">Privacy</a>
+                <a href="#" className="hover:text-zinc-200">Terms</a>
+              </div>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
